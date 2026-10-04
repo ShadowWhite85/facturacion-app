@@ -23,19 +23,19 @@
     <tbody>
       @for (f of facturas(); track f.id) {
         <tr (click)="expandida.set(expandida() === f.id ? null : f.id)" class="fila-clic">
-          <td>{{ f.numero }}<div class="nota">{{ f.puntoEmision }}</div></td>
-          <td>{{ f.fechaEmision | date: 'dd/MM/yyyy HH:mm' }}</td>
+          <td class="nowrap">{{ f.numero }}<div class="nota">{{ f.puntoEmision }}</div></td>
+          <td class="nowrap">{{ f.fechaEmision | date: 'dd/MM/yyyy HH:mm' }}</td>
           <td>{{ f.clienteNombre }}</td>
           <td>{{ f.subtotal | currency: 'USD' }}</td>
           <td>{{ f.totalIva | currency: 'USD' }}</td>
-          <td><strong>{{ f.total | currency: 'USD' }}</strong></td>
+          <td class="nowrap"><strong>{{ f.total | currency: 'USD' }}</strong></td>
           <td>
             {{ f.estado === 'Emitida' ? '✅ Emitida' : '❌ Anulada' }}
             @if (f.saldoPendiente !== null) {
               <div class="nota bajo-stock">Por cobrar {{ f.saldoPendiente | currency: 'USD' }}</div>
             }
           </td>
-          <td>
+          <td class="nowrap">
             <button (click)="$event.stopPropagation(); descargar(f.id, f.numero, 'pdf')">PDF</button>
             <button (click)="$event.stopPropagation(); descargar(f.id, f.numero, 'xml')">XML</button>
             @if (f.estado === 'Emitida' && auth.esAdmin()) {

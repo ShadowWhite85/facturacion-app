@@ -29,7 +29,7 @@
     <tbody>
       @for (p of productos(); track p.id) {
         <tr>
-          <td>{{ p.codigo }}</td>
+          <td class="nowrap">{{ p.codigo }}</td>
           <td>
             {{ p.nombre }}
             @if (p.tipo === 'Combo') {
@@ -41,9 +41,9 @@
             }
           </td>
           <td><span [class]="'etiqueta ' + p.tipo.toLowerCase()">{{ p.tipo }}</span></td>
-          <td>$ {{ p.precio | number: '1.2-2' }}</td>
+          <td class="nowrap">$ {{ p.precio | number: '1.2-2' }}</td>
           <td>{{ p.porcentajeIva }}%</td>
-          <td [class.bajo-stock]="p.bajoMinimo">
+          <td class="nowrap" [class.bajo-stock]="p.bajoMinimo">
             @switch (p.tipo) {
               @case ('Servicio') { — }
               @case ('Combo') { alcanza para {{ p.stock }} }
@@ -66,6 +66,7 @@
   </table>
 }
 
+@if (auth.esAdmin()) {
 <h3>Nuevo producto</h3>
 <form (ngSubmit)="crear()" class="formulario">
   <input placeholder="Código" [(ngModel)]="nuevo.codigo" name="codigo" required />
@@ -106,4 +107,7 @@
     }
     <button type="button" (click)="agregarComponente()">+ Componente</button>
   </div>
+}
+} @else {
+  <p class="nota">Solo el administrador crea productos y cambia precios o IVA.</p>
 }

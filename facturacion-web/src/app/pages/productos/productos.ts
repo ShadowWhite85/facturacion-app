@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { ApiService } from '../../services/api.service';
+import { AuthService } from '../../services/auth.service';
 import { CrearProducto, Producto, TarifaIva } from '../../models/models';
 
 const productoVacio = (): CrearProducto => ({
@@ -23,6 +24,7 @@ const productoVacio = (): CrearProducto => ({
 })
 export class Productos implements OnInit {
   private readonly api = inject(ApiService);
+  readonly auth = inject(AuthService);
 
   readonly productos = signal<Producto[]>([]);
   readonly tarifas = signal<TarifaIva[]>([]);

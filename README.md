@@ -13,7 +13,7 @@ frontend en **Angular 22**.
 | | URL |
 |---|---|
 | **Frontend (Angular)** | https://shadowwhite85.github.io/facturacion-app/ |
-| **API (.NET + Swagger)** | https://facturacion-app-8c75.onrender.com/swagger/index.html |
+| **API (.NET)** | https://facturacion-app-8c75.onrender.com/api *(requiere token; Swagger disponible en local: `/swagger`)* |
 
 *La API puede tardar ~50 s en despertar la primera vez (plan gratuito de Render).*
 
@@ -48,9 +48,17 @@ frontend en **Angular 22**.
 
 ## 📸 Capturas
 
-| Inventario | Facturas emitidas |
+| Facturas emitidas (3 puntos de emisión, pagos y saldo por cobrar) | Nueva factura (pago mixto efectivo + crédito) |
 |---|---|
-| ![Productos](productos.png) | ![Facturas](facturas.png) |
+| ![Facturas](docs/capturas/facturas.png) | ![Nueva factura](docs/capturas/nueva-factura.png) |
+
+| Productos (combos, servicios, tarifa de IVA, alerta de reposición) | Inventario por bodega y kardex |
+|---|---|
+| ![Productos](docs/capturas/productos.png) | ![Inventario y kardex](docs/capturas/inventario.png) |
+
+| Cuentas por cobrar y abonos | Puntos de emisión y tarifas de IVA con vigencia |
+|---|---|
+| ![Cobranzas](docs/capturas/cobranzas.png) | ![Configuración](docs/capturas/configuracion.png) |
 
 ## 🔒 Seguridad y diseño de datos
 
@@ -59,13 +67,15 @@ Decisiones tomadas tras revisar sistemas de facturación reales en producción:
 | Tema | Cómo se resuelve |
 |---|---|
 | Secretos | La clave JWT llega por configuración (`Jwt__Key` como variable de entorno); nada sensible se guarda en la BD |
-| Contraseñas | BCrypt; login limitado a 5 intentos por minuto por IP (HTTP 429) |
+| Contraseñas | BCrypt; login limitado a 5 intentos por minuto por IP real del visitante (HTTP 429, con `X-Forwarded-For` del proxy) |
 | Numeración | Índice único `(PuntoEmision, Secuencial)` + secuencial tomado dentro de la transacción |
 | Integridad | Restricciones `CHECK` en la BD (stock ≥ 0, cantidades > 0, saldo entre 0 y el valor, vigencias coherentes) y sin borrados en cascada sobre documentos tributarios |
 | Inventario | El kardex es la fuente de verdad: el saldo por bodega solo cambia junto a un movimiento |
 | Dinero | `decimal`, IVA redondeado por línea (igual que el XML del SRI) |
 | Fechas | UTC en la BD; hora de Ecuador (UTC-5) en el XML, el RIDE y la interfaz |
 | Auditoría | Usuario que emite cada factura, movimiento de kardex y abono |
+| Permisos | El vendedor factura y cobra; crear productos, cambiar precios o IVA, ajustar inventario y anular es solo del admin |
+| Contenedor | La imagen Docker corre con el usuario sin privilegios `app`, no como root |
 | Migraciones | La migración que introdujo el kardex conserva los datos existentes (stock → saldo inicial, IVA → tarifa, número → secuencial) y tiene prueba automática |
 
 ## 🛠️ Stack

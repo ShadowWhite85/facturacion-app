@@ -2,7 +2,7 @@
   @if (auth.autenticado()) {
     <nav>
       <span class="marca">📦 FacturaciónApp</span>
-      <a routerLink="/facturas" routerLinkActive="activo">Facturas</a>
+      <a routerLink="/facturas" routerLinkActive="activo" [routerLinkActiveOptions]="{ exact: true }">Facturas</a>
       <a routerLink="/facturas/nueva" routerLinkActive="activo">Nueva factura</a>
       <a routerLink="/productos" routerLinkActive="activo">Productos</a>
       <a routerLink="/clientes" routerLinkActive="activo">Clientes</a>

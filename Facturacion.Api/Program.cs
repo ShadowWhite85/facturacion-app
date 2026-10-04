@@ -4,6 +4,7 @@ using System.Threading.RateLimiting;
 using Facturacion.Api.Data;
 using Facturacion.Api.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 
@@ -66,13 +67,24 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 
 builder.Services.AddAuthorization();
 
-// Freno a ataques de fuerza bruta: máximo 5 intentos de login por minuto por IP
+// Render/Cloudflare reenvían la IP real del visitante en X-Forwarded-For; sin esto todos
+// los visitantes parecerían venir de la IP del proxy (y compartirían el límite de login)
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.ForwardLimit = 1; // solo el último salto, el que agrega el proxy de la plataforma
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+});
+
+// Freno a ataques de fuerza bruta: intentos de login por minuto por IP (5; configurable para tests)
+var intentosLogin = builder.Configuration.GetValue("Seguridad:IntentosLoginPorMinuto", 5);
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     options.AddPolicy("login", contexto => RateLimitPartition.GetFixedWindowLimiter(
         contexto.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
-        _ => new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(1) }));
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = intentosLogin, Window = TimeSpan.FromMinutes(1) }));
 });
 
 // CORS configurable: orígenes permitidos en appsettings (dev + producción)
@@ -98,6 +110,8 @@ using (var scope = app.Services.CreateScope())
 if (!app.Environment.IsDevelopment() && claveJwt == claveJwtDesarrollo)
     app.Logger.LogWarning("Jwt:Key usa la clave de desarrollo. Defina la variable de entorno Jwt__Key en producción.");
 
+app.UseForwardedHeaders();
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -112,3 +126,5 @@ app.UseHttpsRedirection();
 app.MapControllers();
 
 app.Run();
+
+public partial class Program { }

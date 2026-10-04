@@ -33,8 +33,9 @@ public class ProductosController(FacturacionDbContext db, InventarioService inve
         return producto is null ? NotFound() : MapearDto(producto);
     }
 
-    /// <summary>Crea un producto. Si es un bien con stock inicial, entra al kardex de la Bodega Matriz.</summary>
+    /// <summary>Crea un producto. Si es un bien con stock inicial, entra al kardex de la Bodega Matriz. Solo admin.</summary>
     [HttpPost]
+    [Authorize(Roles = nameof(RolUsuario.Admin))]
     public async Task<ActionResult<ProductoDto>> Create(CrearProductoDto dto, CancellationToken ct)
     {
         if (await db.Productos.AnyAsync(p => p.Codigo == dto.Codigo, ct))
@@ -84,9 +85,10 @@ public class ProductosController(FacturacionDbContext db, InventarioService inve
 
     /// <summary>
     /// Actualiza datos comerciales. El stock NO se edita aquí: se mueve con ingresos o ajustes
-    /// en /api/inventario para que todo quede en el kardex.
+    /// en /api/inventario para que todo quede en el kardex. Solo admin: el vendedor no cambia precios ni IVA.
     /// </summary>
     [HttpPut("{id:int}")]
+    [Authorize(Roles = nameof(RolUsuario.Admin))]
     public async Task<IActionResult> Update(int id, CrearProductoDto dto, CancellationToken ct)
     {
         var producto = await db.Productos.Include(p => p.Componentes).FirstOrDefaultAsync(p => p.Id == id, ct);

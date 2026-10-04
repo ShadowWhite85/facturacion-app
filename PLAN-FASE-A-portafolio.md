@@ -31,7 +31,7 @@ git push -u origin main
 - [x] Repo público en GitHub creado y subido ✅ 2026-09-27 → https://github.com/ShadowWhite85/facturacion-app
 
 ### A.1.2 README.md profesional
-Debe contener: título + descripción 2 líneas, capturas (`productos.png`, `facturas.png` están en la raíz del proyecto), stack, cómo ejecutar, endpoints, roadmap.
+Debe contener: título + descripción 2 líneas, capturas (en `docs/capturas/`: facturas, nueva factura, productos, inventario, cobranzas, configuración), stack, cómo ejecutar, endpoints, roadmap.
 - [x] README publicado ✅ 2026-09-27
 
 ### A.1.3 Autenticación JWT + roles

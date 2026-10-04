@@ -169,3 +169,7 @@ button:disabled {
 .inactiva td {
   color: #9ca3af;
 }
+
+.nowrap {
+  white-space: nowrap;
+}

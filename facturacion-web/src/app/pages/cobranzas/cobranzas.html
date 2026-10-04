@@ -8,7 +8,7 @@
   </select>
   @if (estado() === 'Pendiente') {
     <span>Por cobrar: <strong>{{ totalPorCobrar() | currency: 'USD' }}</strong></span>
-    <span class="bajo-stock">Vencido: {{ totalVencido() | currency: 'USD' }}</span>
+    <span [class.bajo-stock]="totalVencido() > 0">Vencido: {{ totalVencido() | currency: 'USD' }}</span>
   }
 </div>
 
@@ -33,7 +33,7 @@
     <tbody>
       @for (c of cuentas(); track c.id) {
         <tr>
-          <td>{{ c.factura }}</td>
+          <td class="nowrap">{{ c.factura }}</td>
           <td>{{ c.cliente }}<div class="nota">{{ c.clienteIdentificacion }}</div></td>
           <td>{{ c.valor | currency: 'USD' }}</td>
           <td><strong>{{ c.saldo | currency: 'USD' }}</strong></td>
