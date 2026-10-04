@@ -1,0 +1,86 @@
+<h2>Inventario por bodega</h2>
+
+<label>
+  <input type="checkbox" [ngModel]="soloBajoMinimo()" (ngModelChange)="soloBajoMinimo.set($event); cargarStock()" />
+  Solo productos por reponer
+</label>
+
+<table>
+  <thead>
+    <tr>
+      <th>Código</th>
+      <th>Producto</th>
+      <th>Bodega</th>
+      <th>Stock</th>
+      <th>Mínimo</th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (s of stock(); track s.productoId + '-' + s.bodegaId) {
+      <tr [class.fila-activa]="s.productoId === productoId()">
+        <td>{{ s.codigo }}</td>
+        <td>{{ s.producto }}</td>
+        <td>{{ s.bodega }}</td>
+        <td [class.bajo-stock]="s.bajoMinimo">{{ s.cantidad }} @if (s.bajoMinimo) { ⚠️ }</td>
+        <td>{{ s.stockMinimo }}</td>
+        <td><button (click)="verKardex(s.productoId)">Kardex</button></td>
+      </tr>
+    } @empty {
+      <tr><td colspan="6">{{ soloBajoMinimo() ? 'Nada por reponer 🎉' : 'Sin inventario registrado' }}</td></tr>
+    }
+  </tbody>
+</table>
+
+@if (producto(); as p) {
+  <h3>Kardex: {{ p.nombre }}</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Fecha</th>
+        <th>Bodega</th>
+        <th>Movimiento</th>
+        <th>Cantidad</th>
+        <th>Saldo</th>
+        <th>Documento / motivo</th>
+        <th>Usuario</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (m of kardex(); track m.id) {
+        <tr>
+          <td>{{ m.fecha | date: 'dd/MM/yyyy HH:mm' }}</td>
+          <td>{{ m.bodega }}</td>
+          <td>{{ nombreMovimiento(m.tipo) }}</td>
+          <td [class.bajo-stock]="m.cantidad < 0">{{ m.cantidad > 0 ? '+' : '' }}{{ m.cantidad }}</td>
+          <td><strong>{{ m.saldoResultante }}</strong></td>
+          <td>{{ m.factura ?? m.detalle ?? '—' }}</td>
+          <td class="nota">{{ m.usuario }}</td>
+        </tr>
+      } @empty {
+        <tr><td colspan="7">Sin movimientos</td></tr>
+      }
+    </tbody>
+  </table>
+
+  <h3>Registrar movimiento</h3>
+  <div class="formulario">
+    <select [(ngModel)]="movimiento.tipo">
+      <option value="Ingreso">Ingreso (compra)</option>
+      @if (auth.esAdmin()) {
+        <option value="Ajuste">Ajuste por conteo (±)</option>
+      }
+    </select>
+    <select [(ngModel)]="movimiento.bodegaId">
+      @for (b of bodegas(); track b.id) {
+        <option [ngValue]="b.id">{{ b.nombre }}</option>
+      }
+    </select>
+    <input type="number" [(ngModel)]="movimiento.cantidad" class="corto" />
+    <input placeholder="Proveedor / motivo" [(ngModel)]="movimiento.detalle" />
+    <button class="primario" (click)="registrar()">Registrar</button>
+  </div>
+  @if (error()) {
+    <p class="error">{{ error() }}</p>
+  }
+}

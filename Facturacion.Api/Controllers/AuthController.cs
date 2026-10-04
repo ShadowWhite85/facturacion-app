@@ -5,6 +5,7 @@ using Facturacion.Api.Data;
 using Facturacion.Api.DTOs;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 
@@ -17,6 +18,7 @@ public class AuthController(FacturacionDbContext db, IConfiguration config) : Co
     /// <summary>Autentica un usuario y devuelve un JWT con su rol.</summary>
     [HttpPost("login")]
     [AllowAnonymous]
+    [EnableRateLimiting("login")]
     public async Task<ActionResult<RespuestaLoginDto>> Login(LoginDto dto, CancellationToken ct)
     {
         var usuario = await db.Usuarios

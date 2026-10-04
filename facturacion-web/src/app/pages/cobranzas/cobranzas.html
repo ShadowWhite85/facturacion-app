@@ -1,0 +1,80 @@
+<h2>Cuentas por cobrar</h2>
+
+<div class="formulario">
+  <select [ngModel]="estado()" (ngModelChange)="estado.set($event); cargar()">
+    <option value="Pendiente">Pendientes</option>
+    <option value="Pagada">Pagadas</option>
+    <option value="Anulada">Anuladas</option>
+  </select>
+  @if (estado() === 'Pendiente') {
+    <span>Por cobrar: <strong>{{ totalPorCobrar() | currency: 'USD' }}</strong></span>
+    <span class="bajo-stock">Vencido: {{ totalVencido() | currency: 'USD' }}</span>
+  }
+</div>
+
+@if (error()) {
+  <p class="error">{{ error() }}</p>
+}
+
+@if (cargando()) {
+  <p>Cargando...</p>
+} @else {
+  <table>
+    <thead>
+      <tr>
+        <th>Factura</th>
+        <th>Cliente</th>
+        <th>Valor</th>
+        <th>Saldo</th>
+        <th>Vence</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (c of cuentas(); track c.id) {
+        <tr>
+          <td>{{ c.factura }}</td>
+          <td>{{ c.cliente }}<div class="nota">{{ c.clienteIdentificacion }}</div></td>
+          <td>{{ c.valor | currency: 'USD' }}</td>
+          <td><strong>{{ c.saldo | currency: 'USD' }}</strong></td>
+          <td [class.bajo-stock]="c.diasVencida > 0">
+            {{ c.fechaVencimiento | date: 'dd/MM/yyyy' : 'UTC' }}
+            @if (c.diasVencida > 0 && c.estado === 'Pendiente') { <div class="nota">vencida hace {{ c.diasVencida }} días</div> }
+          </td>
+          <td>
+            @if (c.estado === 'Pendiente') {
+              <button (click)="abrirAbono(c)">Registrar abono</button>
+            }
+          </td>
+        </tr>
+        @if (abriendo() === c.id) {
+          <tr class="detalle">
+            <td colspan="6">
+              <div class="linea">
+                <input type="number" min="0.01" step="0.01" [(ngModel)]="abono.valor" class="corto" />
+                <select [(ngModel)]="abono.formaPago">
+                  @for (f of formasPago; track f.valor) {
+                    <option [value]="f.valor">{{ f.nombre }}</option>
+                  }
+                </select>
+                <button class="primario" (click)="registrar(c.id)">Guardar abono</button>
+              </div>
+            </td>
+          </tr>
+        }
+        @if (c.abonos.length > 0) {
+          <tr class="detalle">
+            <td colspan="6" class="nota">
+              Abonos:
+              @for (a of c.abonos; track a.id) {
+                {{ a.fecha | date: 'dd/MM' }} {{ a.valor | currency: 'USD' }} ({{ nombreFormaPago(a.formaPago) }})@if (!$last) {; }
+              }
+            </td>
+          </tr>
+        }
+      } @empty {
+        <tr><td colspan="6">No hay cuentas en este estado. Las ventas a crédito aparecen aquí.</td></tr>
+      }
+    </tbody>
+  </table>
+}

@@ -17,6 +17,74 @@ namespace Facturacion.Api.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.12");
 
+            modelBuilder.Entity("Facturacion.Api.Models.Abono", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("CuentaPorCobrarId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("Fecha")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("FormaPago")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Usuario")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("Valor")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CuentaPorCobrarId");
+
+                    b.ToTable("Abonos", t =>
+                        {
+                            t.HasCheckConstraint("CK_Abono_Valor", "Valor > 0");
+                        });
+                });
+
+            modelBuilder.Entity("Facturacion.Api.Models.Bodega", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Bodegas");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Activo = true,
+                            Nombre = "Bodega Matriz"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Activo = true,
+                            Nombre = "Bodega Sucursal Mercado"
+                        });
+                });
+
             modelBuilder.Entity("Facturacion.Api.Models.Cliente", b =>
                 {
                     b.Property<int>("Id")
@@ -91,6 +159,105 @@ namespace Facturacion.Api.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Facturacion.Api.Models.ComponenteCombo", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Cantidad")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ComboId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ProductoId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProductoId");
+
+                    b.HasIndex("ComboId", "ProductoId")
+                        .IsUnique();
+
+                    b.ToTable("ComponentesCombo", t =>
+                        {
+                            t.HasCheckConstraint("CK_ComponenteCombo_Cantidad", "Cantidad > 0");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Cantidad = 2,
+                            ComboId = 11,
+                            ProductoId = 6
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Cantidad = 1,
+                            ComboId = 11,
+                            ProductoId = 7
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Cantidad = 1,
+                            ComboId = 11,
+                            ProductoId = 8
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Cantidad = 1,
+                            ComboId = 11,
+                            ProductoId = 9
+                        });
+                });
+
+            modelBuilder.Entity("Facturacion.Api.Models.CuentaPorCobrar", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ClienteId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("FacturaId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateOnly>("FechaVencimiento")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("Saldo")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("Valor")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClienteId");
+
+                    b.HasIndex("FacturaId")
+                        .IsUnique();
+
+                    b.HasIndex("Estado", "FechaVencimiento");
+
+                    b.ToTable("CuentasPorCobrar", t =>
+                        {
+                            t.HasCheckConstraint("CK_CuentaPorCobrar_Saldo", "Saldo >= 0 AND Saldo <= Valor");
+                        });
+                });
+
             modelBuilder.Entity("Facturacion.Api.Models.DetalleFactura", b =>
                 {
                     b.Property<int>("Id")
@@ -99,6 +266,11 @@ namespace Facturacion.Api.Migrations
 
                     b.Property<int>("Cantidad")
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("CodigoPorcentajeIva")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .HasColumnType("TEXT");
 
                     b.Property<int>("FacturaId")
                         .HasColumnType("INTEGER");
@@ -115,13 +287,21 @@ namespace Facturacion.Api.Migrations
                     b.Property<decimal>("Subtotal")
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<decimal>("ValorIva")
+                        .HasColumnType("decimal(18,2)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("FacturaId");
 
                     b.HasIndex("ProductoId");
 
-                    b.ToTable("DetallesFactura");
+                    b.ToTable("DetallesFactura", t =>
+                        {
+                            t.HasCheckConstraint("CK_DetalleFactura_Cantidad", "Cantidad > 0");
+
+                            t.HasCheckConstraint("CK_DetalleFactura_Precio", "PrecioUnitario >= 0");
+                        });
                 });
 
             modelBuilder.Entity("Facturacion.Api.Models.Factura", b =>
@@ -133,6 +313,11 @@ namespace Facturacion.Api.Migrations
                     b.Property<int>("ClienteId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("CreadoPor")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("Estado")
                         .HasColumnType("INTEGER");
 
@@ -143,6 +328,12 @@ namespace Facturacion.Api.Migrations
                         .IsRequired()
                         .HasMaxLength(17)
                         .HasColumnType("TEXT");
+
+                    b.Property<int>("PuntoEmisionId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Secuencial")
+                        .HasColumnType("INTEGER");
 
                     b.Property<decimal>("Subtotal")
                         .HasColumnType("decimal(18,2)");
@@ -157,10 +348,104 @@ namespace Facturacion.Api.Migrations
 
                     b.HasIndex("ClienteId");
 
+                    b.HasIndex("FechaEmision");
+
                     b.HasIndex("Numero")
                         .IsUnique();
 
-                    b.ToTable("Facturas");
+                    b.HasIndex("PuntoEmisionId", "Secuencial")
+                        .IsUnique();
+
+                    b.ToTable("Facturas", t =>
+                        {
+                            t.HasCheckConstraint("CK_Factura_Secuencial", "Secuencial > 0");
+
+                            t.HasCheckConstraint("CK_Factura_Totales", "Subtotal >= 0 AND TotalIva >= 0 AND Total >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("Facturacion.Api.Models.MovimientoInventario", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("BodegaId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Cantidad")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Detalle")
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("FacturaId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("Fecha")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ProductoId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("SaldoResultante")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Usuario")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BodegaId");
+
+                    b.HasIndex("FacturaId");
+
+                    b.HasIndex("ProductoId", "BodegaId", "Fecha");
+
+                    b.ToTable("MovimientosInventario", t =>
+                        {
+                            t.HasCheckConstraint("CK_Movimiento_Saldo", "SaldoResultante >= 0 AND Cantidad <> 0");
+                        });
+                });
+
+            modelBuilder.Entity("Facturacion.Api.Models.PagoFactura", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("FacturaId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("FormaPago")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("PlazoDias")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("Valor")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FacturaId");
+
+                    b.ToTable("PagosFactura", t =>
+                        {
+                            t.HasCheckConstraint("CK_PagoFactura_Plazo", "PlazoDias IS NULL OR PlazoDias BETWEEN 1 AND 365");
+
+                            t.HasCheckConstraint("CK_PagoFactura_Valor", "Valor > 0");
+                        });
                 });
 
             modelBuilder.Entity("Facturacion.Api.Models.Producto", b =>
@@ -186,21 +471,28 @@ namespace Facturacion.Api.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("TEXT");
 
-                    b.Property<decimal>("PorcentajeIva")
-                        .HasColumnType("decimal(5,2)");
-
                     b.Property<decimal>("Precio")
                         .HasColumnType("decimal(18,2)");
 
-                    b.Property<int>("Stock")
+                    b.Property<int>("TarifaIvaId")
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("TEXT");
 
                     b.HasKey("Id");
 
                     b.HasIndex("Codigo")
                         .IsUnique();
 
-                    b.ToTable("Productos");
+                    b.HasIndex("TarifaIvaId");
+
+                    b.ToTable("Productos", t =>
+                        {
+                            t.HasCheckConstraint("CK_Producto_Precio", "Precio >= 0");
+                        });
 
                     b.HasData(
                         new
@@ -210,9 +502,9 @@ namespace Facturacion.Api.Migrations
                             Codigo = "HW-001",
                             Descripcion = "Car Culture - Japan Historics",
                             Nombre = "Hot Wheels Nissan Skyline GT-R (BNR34)",
-                            PorcentajeIva = 15m,
                             Precio = 12.50m,
-                            Stock = 8
+                            TarifaIvaId = 3,
+                            Tipo = "Bien"
                         },
                         new
                         {
@@ -221,9 +513,9 @@ namespace Facturacion.Api.Migrations
                             Codigo = "HW-002",
                             Descripcion = "Boulevard - STH",
                             Nombre = "Hot Wheels '70 Dodge Charger",
-                            PorcentajeIva = 15m,
                             Precio = 25.00m,
-                            Stock = 3
+                            TarifaIvaId = 3,
+                            Tipo = "Bien"
                         },
                         new
                         {
@@ -232,9 +524,9 @@ namespace Facturacion.Api.Migrations
                             Codigo = "HW-003",
                             Descripcion = "Premium - Euro Speed",
                             Nombre = "Hot Wheels Porsche 911 GT3 RS",
-                            PorcentajeIva = 15m,
                             Precio = 9.99m,
-                            Stock = 15
+                            TarifaIvaId = 3,
+                            Tipo = "Bien"
                         },
                         new
                         {
@@ -242,9 +534,9 @@ namespace Facturacion.Api.Migrations
                             Activo = true,
                             Codigo = "SV-001",
                             Nombre = "Servicio de desarrollo de software (hora)",
-                            PorcentajeIva = 15m,
                             Precio = 25.00m,
-                            Stock = 999
+                            TarifaIvaId = 3,
+                            Tipo = "Servicio"
                         },
                         new
                         {
@@ -252,9 +544,276 @@ namespace Facturacion.Api.Migrations
                             Activo = true,
                             Codigo = "LB-001",
                             Nombre = "Novela digital - Capítulos compilados",
-                            PorcentajeIva = 0m,
                             Precio = 4.99m,
-                            Stock = 500
+                            TarifaIvaId = 1,
+                            Tipo = "Bien"
+                        },
+                        new
+                        {
+                            Id = 6,
+                            Activo = true,
+                            Codigo = "DS-P01",
+                            Descripcion = "Desechables",
+                            Nombre = "Plato plástico 9\" blanco x25",
+                            Precio = 2.00m,
+                            TarifaIvaId = 3,
+                            Tipo = "Bien"
+                        },
+                        new
+                        {
+                            Id = 7,
+                            Activo = true,
+                            Codigo = "DS-V01",
+                            Descripcion = "Desechables",
+                            Nombre = "Vaso plástico 7 oz x50",
+                            Precio = 1.90m,
+                            TarifaIvaId = 3,
+                            Tipo = "Bien"
+                        },
+                        new
+                        {
+                            Id = 8,
+                            Activo = true,
+                            Codigo = "DS-C01",
+                            Descripcion = "Desechables",
+                            Nombre = "Cucharas plásticas x50",
+                            Precio = 1.60m,
+                            TarifaIvaId = 3,
+                            Tipo = "Bien"
+                        },
+                        new
+                        {
+                            Id = 9,
+                            Activo = true,
+                            Codigo = "DS-S01",
+                            Descripcion = "Desechables",
+                            Nombre = "Servilletas 1 hoja x100",
+                            Precio = 1.40m,
+                            TarifaIvaId = 3,
+                            Tipo = "Bien"
+                        },
+                        new
+                        {
+                            Id = 10,
+                            Activo = true,
+                            Codigo = "DS-T01",
+                            Descripcion = "Desechables",
+                            Nombre = "Contenedor foam bisagra x25",
+                            Precio = 4.00m,
+                            TarifaIvaId = 3,
+                            Tipo = "Bien"
+                        },
+                        new
+                        {
+                            Id = 11,
+                            Activo = true,
+                            Codigo = "DS-CF50",
+                            Descripcion = "2 platos x25 + vasos + cucharas + servilletas",
+                            Nombre = "Combo Fiesta 50 personas",
+                            Precio = 8.00m,
+                            TarifaIvaId = 3,
+                            Tipo = "Combo"
+                        });
+                });
+
+            modelBuilder.Entity("Facturacion.Api.Models.ProductoStock", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("BodegaId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Cantidad")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ProductoId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("StockMinimo")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BodegaId");
+
+                    b.HasIndex("ProductoId", "BodegaId")
+                        .IsUnique();
+
+                    b.ToTable("ProductoStocks", t =>
+                        {
+                            t.HasCheckConstraint("CK_ProductoStock_Cantidad", "Cantidad >= 0");
+
+                            t.HasCheckConstraint("CK_ProductoStock_Minimo", "StockMinimo >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("Facturacion.Api.Models.PuntoEmision", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("BodegaId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Codigo")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("DireccionEstablecimiento")
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Establecimiento")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("SecuencialActual")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BodegaId");
+
+                    b.HasIndex("Establecimiento", "Codigo")
+                        .IsUnique();
+
+                    b.ToTable("PuntosEmision", t =>
+                        {
+                            t.HasCheckConstraint("CK_PuntoEmision_Secuencial", "SecuencialActual >= 0");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Activo = true,
+                            BodegaId = 1,
+                            Codigo = "001",
+                            DireccionEstablecimiento = "Av. Daniel León Borja y Chile, Riobamba",
+                            Establecimiento = "001",
+                            Nombre = "Caja Matriz",
+                            SecuencialActual = 0
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Activo = true,
+                            BodegaId = 1,
+                            Codigo = "002",
+                            DireccionEstablecimiento = "Av. Daniel León Borja y Chile, Riobamba",
+                            Establecimiento = "001",
+                            Nombre = "Ventas por WhatsApp",
+                            SecuencialActual = 0
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Activo = true,
+                            BodegaId = 2,
+                            Codigo = "001",
+                            DireccionEstablecimiento = "Mercado La Condamine, Riobamba",
+                            Establecimiento = "002",
+                            Nombre = "Sucursal Mercado",
+                            SecuencialActual = 0
+                        });
+                });
+
+            modelBuilder.Entity("Facturacion.Api.Models.TarifaIva", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("CodigoSri")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Descripcion")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("Porcentaje")
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<DateOnly>("VigenteDesde")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly?>("VigenteHasta")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("TarifasIva", t =>
+                        {
+                            t.HasCheckConstraint("CK_TarifaIva_Porcentaje", "Porcentaje >= 0 AND Porcentaje <= 100");
+
+                            t.HasCheckConstraint("CK_TarifaIva_Vigencia", "VigenteHasta IS NULL OR VigenteHasta >= VigenteDesde");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            CodigoSri = "0",
+                            Descripcion = "IVA 0 %",
+                            Porcentaje = 0m,
+                            VigenteDesde = new DateOnly(2000, 1, 1)
+                        },
+                        new
+                        {
+                            Id = 2,
+                            CodigoSri = "2",
+                            Descripcion = "IVA 12 %",
+                            Porcentaje = 12m,
+                            VigenteDesde = new DateOnly(2000, 1, 1),
+                            VigenteHasta = new DateOnly(2024, 3, 31)
+                        },
+                        new
+                        {
+                            Id = 3,
+                            CodigoSri = "4",
+                            Descripcion = "IVA 15 %",
+                            Porcentaje = 15m,
+                            VigenteDesde = new DateOnly(2024, 4, 1)
+                        },
+                        new
+                        {
+                            Id = 4,
+                            CodigoSri = "5",
+                            Descripcion = "IVA 5 % (materiales de construcción)",
+                            Porcentaje = 5m,
+                            VigenteDesde = new DateOnly(2024, 4, 1)
+                        },
+                        new
+                        {
+                            Id = 5,
+                            CodigoSri = "6",
+                            Descripcion = "No objeto de IVA",
+                            Porcentaje = 0m,
+                            VigenteDesde = new DateOnly(2000, 1, 1)
+                        },
+                        new
+                        {
+                            Id = 6,
+                            CodigoSri = "7",
+                            Descripcion = "Exento de IVA",
+                            Porcentaje = 0m,
+                            VigenteDesde = new DateOnly(2000, 1, 1)
                         });
                 });
 
@@ -312,6 +871,55 @@ namespace Facturacion.Api.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Facturacion.Api.Models.Abono", b =>
+                {
+                    b.HasOne("Facturacion.Api.Models.CuentaPorCobrar", "CuentaPorCobrar")
+                        .WithMany("Abonos")
+                        .HasForeignKey("CuentaPorCobrarId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("CuentaPorCobrar");
+                });
+
+            modelBuilder.Entity("Facturacion.Api.Models.ComponenteCombo", b =>
+                {
+                    b.HasOne("Facturacion.Api.Models.Producto", "Combo")
+                        .WithMany("Componentes")
+                        .HasForeignKey("ComboId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Facturacion.Api.Models.Producto", "Producto")
+                        .WithMany()
+                        .HasForeignKey("ProductoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Combo");
+
+                    b.Navigation("Producto");
+                });
+
+            modelBuilder.Entity("Facturacion.Api.Models.CuentaPorCobrar", b =>
+                {
+                    b.HasOne("Facturacion.Api.Models.Cliente", "Cliente")
+                        .WithMany()
+                        .HasForeignKey("ClienteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Facturacion.Api.Models.Factura", "Factura")
+                        .WithOne("CuentaPorCobrar")
+                        .HasForeignKey("Facturacion.Api.Models.CuentaPorCobrar", "FacturaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Cliente");
+
+                    b.Navigation("Factura");
+                });
+
             modelBuilder.Entity("Facturacion.Api.Models.DetalleFactura", b =>
                 {
                     b.HasOne("Facturacion.Api.Models.Factura", "Factura")
@@ -323,7 +931,7 @@ namespace Facturacion.Api.Migrations
                     b.HasOne("Facturacion.Api.Models.Producto", "Producto")
                         .WithMany("Detalles")
                         .HasForeignKey("ProductoId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Factura");
@@ -336,10 +944,96 @@ namespace Facturacion.Api.Migrations
                     b.HasOne("Facturacion.Api.Models.Cliente", "Cliente")
                         .WithMany("Facturas")
                         .HasForeignKey("ClienteId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Facturacion.Api.Models.PuntoEmision", "PuntoEmision")
+                        .WithMany()
+                        .HasForeignKey("PuntoEmisionId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Cliente");
+
+                    b.Navigation("PuntoEmision");
+                });
+
+            modelBuilder.Entity("Facturacion.Api.Models.MovimientoInventario", b =>
+                {
+                    b.HasOne("Facturacion.Api.Models.Bodega", "Bodega")
+                        .WithMany()
+                        .HasForeignKey("BodegaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Facturacion.Api.Models.Factura", "Factura")
+                        .WithMany()
+                        .HasForeignKey("FacturaId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Facturacion.Api.Models.Producto", "Producto")
+                        .WithMany()
+                        .HasForeignKey("ProductoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Bodega");
+
+                    b.Navigation("Factura");
+
+                    b.Navigation("Producto");
+                });
+
+            modelBuilder.Entity("Facturacion.Api.Models.PagoFactura", b =>
+                {
+                    b.HasOne("Facturacion.Api.Models.Factura", "Factura")
+                        .WithMany("Pagos")
+                        .HasForeignKey("FacturaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Factura");
+                });
+
+            modelBuilder.Entity("Facturacion.Api.Models.Producto", b =>
+                {
+                    b.HasOne("Facturacion.Api.Models.TarifaIva", "TarifaIva")
+                        .WithMany()
+                        .HasForeignKey("TarifaIvaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("TarifaIva");
+                });
+
+            modelBuilder.Entity("Facturacion.Api.Models.ProductoStock", b =>
+                {
+                    b.HasOne("Facturacion.Api.Models.Bodega", "Bodega")
+                        .WithMany()
+                        .HasForeignKey("BodegaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Facturacion.Api.Models.Producto", "Producto")
+                        .WithMany("Stocks")
+                        .HasForeignKey("ProductoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Bodega");
+
+                    b.Navigation("Producto");
+                });
+
+            modelBuilder.Entity("Facturacion.Api.Models.PuntoEmision", b =>
+                {
+                    b.HasOne("Facturacion.Api.Models.Bodega", "Bodega")
+                        .WithMany()
+                        .HasForeignKey("BodegaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Bodega");
                 });
 
             modelBuilder.Entity("Facturacion.Api.Models.Cliente", b =>
@@ -347,14 +1041,27 @@ namespace Facturacion.Api.Migrations
                     b.Navigation("Facturas");
                 });
 
+            modelBuilder.Entity("Facturacion.Api.Models.CuentaPorCobrar", b =>
+                {
+                    b.Navigation("Abonos");
+                });
+
             modelBuilder.Entity("Facturacion.Api.Models.Factura", b =>
                 {
+                    b.Navigation("CuentaPorCobrar");
+
                     b.Navigation("Detalles");
+
+                    b.Navigation("Pagos");
                 });
 
             modelBuilder.Entity("Facturacion.Api.Models.Producto", b =>
                 {
+                    b.Navigation("Componentes");
+
                     b.Navigation("Detalles");
+
+                    b.Navigation("Stocks");
                 });
 #pragma warning restore 612, 618
         }

@@ -2,7 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { ApiService } from '../../services/api.service';
 import { AuthService } from '../../services/auth.service';
-import { Factura } from '../../models/models';
+import { Factura, nombreFormaPago } from '../../models/models';
 
 @Component({
   selector: 'app-facturas',
@@ -16,6 +16,8 @@ export class Facturas implements OnInit {
   readonly facturas = signal<Factura[]>([]);
   readonly cargando = signal(true);
   readonly expandida = signal<number | null>(null);
+  readonly error = signal('');
+  readonly nombreFormaPago = nombreFormaPago;
 
   ngOnInit() {
     this.cargar();
@@ -32,7 +34,11 @@ export class Facturas implements OnInit {
   }
 
   anular(id: number) {
-    this.api.anularFactura(id).subscribe(() => this.cargar());
+    this.error.set('');
+    this.api.anularFactura(id).subscribe({
+      next: () => this.cargar(),
+      error: (e) => this.error.set(e.error?.mensaje ?? 'No se pudo anular la factura'),
+    });
   }
 
   descargar(id: number, numero: string, formato: 'pdf' | 'xml') {

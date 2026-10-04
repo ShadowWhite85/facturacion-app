@@ -123,3 +123,49 @@ button:disabled {
   cursor: pointer;
   font-weight: 600;
 }
+
+.nota {
+  font-size: 0.8rem;
+  color: #6b7280;
+}
+
+.exito {
+  color: #047857;
+}
+
+.corto {
+  width: 6rem;
+}
+
+.caja {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 1rem;
+  margin: 1rem 0;
+}
+
+.etiqueta {
+  font-size: 0.75rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: #e5e7eb;
+}
+
+.etiqueta.combo {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.etiqueta.servicio {
+  background: #e0e7ff;
+  color: #3730a3;
+}
+
+.fila-activa {
+  background: #f0f5ff;
+}
+
+.inactiva td {
+  color: #9ca3af;
+}

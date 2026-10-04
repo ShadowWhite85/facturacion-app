@@ -15,13 +15,13 @@ public class FacturaXmlService(IConfiguration config)
     public string GenerarXml(Factura factura)
     {
         var emisor = config.GetSection("Emisor");
-        var partes = factura.Numero.Split('-');
-        var estab = partes[0];
-        var ptoEmi = partes[1];
-        var secuencial = partes[2];
+        var estab = factura.PuntoEmision.Establecimiento;
+        var ptoEmi = factura.PuntoEmision.Codigo;
+        var secuencial = factura.Secuencial.ToString("D9");
+        var fechaLocal = HoraEcuador.DesdeUtc(factura.FechaEmision);
 
         var claveAcceso = ClaveAccesoGenerator.Generar(
-            factura.FechaEmision,
+            fechaLocal,
             codigoDocumento: "01",
             ruc: emisor["Ruc"]!,
             ambiente: emisor["Ambiente"] ?? "1",
@@ -30,7 +30,7 @@ public class FacturaXmlService(IConfiguration config)
             secuencial: secuencial);
 
         var detallesAgrupadosPorIva = factura.Detalles
-            .GroupBy(d => d.PorcentajeIva)
+            .GroupBy(d => new { d.CodigoPorcentajeIva, d.PorcentajeIva })
             .ToList();
 
         var doc = new XDocument(
@@ -56,8 +56,8 @@ public class FacturaXmlService(IConfiguration config)
 
                 // ===== infoFactura =====
                 new XElement("infoFactura",
-                    new XElement("fechaEmision", factura.FechaEmision.ToString("dd/MM/yyyy", Invariante)),
-                    new XElement("dirEstablecimiento", emisor["DirEstablecimiento"]),
+                    new XElement("fechaEmision", fechaLocal.ToString("dd/MM/yyyy", Invariante)),
+                    new XElement("dirEstablecimiento", factura.PuntoEmision.DireccionEstablecimiento ?? emisor["DirEstablecimiento"]),
                     new XElement("obligadoContabilidad", emisor["ObligadoContabilidad"] ?? "NO"),
                     new XElement("tipoIdentificacionComprador", MapearTipoIdentificacion(factura.Cliente.TipoIdentificacion)),
                     new XElement("razonSocialComprador", factura.Cliente.Nombre),
@@ -67,14 +67,21 @@ public class FacturaXmlService(IConfiguration config)
                     new XElement("totalConImpuestos",
                         detallesAgrupadosPorIva.Select(g => new XElement("totalImpuesto",
                             new XElement("codigo", "2"), // 2 = IVA
-                            new XElement("codigoPorcentaje", CodigoPorcentajeIva(g.Key)),
+                            new XElement("codigoPorcentaje", g.Key.CodigoPorcentajeIva),
                             new XElement("baseImponible", Formatear(g.Sum(d => d.Subtotal))),
-                            new XElement("tarifa", Formatear(g.Key)),
-                            new XElement("valor", Formatear(g.Sum(d => d.Subtotal * d.PorcentajeIva / 100m)))
+                            new XElement("tarifa", Formatear(g.Key.PorcentajeIva)),
+                            new XElement("valor", Formatear(g.Sum(d => d.ValorIva)))
                         ))),
                     new XElement("propina", "0.00"),
                     new XElement("importeTotal", Formatear(factura.Total)),
-                    new XElement("moneda", "DOLAR")
+                    new XElement("moneda", "DOLAR"),
+                    new XElement("pagos",
+                        factura.Pagos.Select(p => new XElement("pago",
+                            new XElement("formaPago", CodigoFormaPago(p.FormaPago)),
+                            new XElement("total", Formatear(p.Valor)),
+                            p.PlazoDias is not null ? new XElement("plazo", p.PlazoDias.Value.ToString(Invariante)) : null,
+                            p.PlazoDias is not null ? new XElement("unidadTiempo", "dias") : null
+                        )))
                 ),
 
                 // ===== detalles =====
@@ -88,10 +95,10 @@ public class FacturaXmlService(IConfiguration config)
                         new XElement("precioTotalSinImpuesto", Formatear(d.Subtotal)),
                         new XElement("impuestos", new XElement("impuesto",
                             new XElement("codigo", "2"),
-                            new XElement("codigoPorcentaje", CodigoPorcentajeIva(d.PorcentajeIva)),
+                            new XElement("codigoPorcentaje", d.CodigoPorcentajeIva),
                             new XElement("tarifa", Formatear(d.PorcentajeIva)),
                             new XElement("baseImponible", Formatear(d.Subtotal)),
-                            new XElement("valor", Formatear(d.Subtotal * d.PorcentajeIva / 100m))
+                            new XElement("valor", Formatear(d.ValorIva))
                         ))
                     ))
                 ),
@@ -121,12 +128,18 @@ public class FacturaXmlService(IConfiguration config)
         _ => "07"
     };
 
-    /// <summary>Código SRI del porcentaje IVA: 0 = 0%, 4 = 15%.</summary>
-    private static string CodigoPorcentajeIva(decimal porcentaje) => porcentaje switch
+    /// <summary>
+    /// Tabla 24 del SRI: 01 = sin utilización del sistema financiero (efectivo y crédito directo),
+    /// 16 = tarjeta de débito, 17 = dinero electrónico, 19 = tarjeta de crédito,
+    /// 20 = otros con utilización del sistema financiero (transferencia).
+    /// </summary>
+    public static string CodigoFormaPago(FormaPago forma) => forma switch
     {
-        0m => "0",
-        15m => "4",
-        _ => "4"
+        FormaPago.Transferencia => "20",
+        FormaPago.TarjetaDebito => "16",
+        FormaPago.DineroElectronico => "17",
+        FormaPago.TarjetaCredito => "19",
+        _ => "01"
     };
 
     private static string Formatear(decimal valor) => valor.ToString("F2", Invariante);

@@ -1,5 +1,9 @@
 <h2>Facturas emitidas</h2>
 
+@if (error()) {
+  <p class="error">{{ error() }}</p>
+}
+
 @if (cargando()) {
   <p>Cargando...</p>
 } @else {
@@ -19,17 +23,22 @@
     <tbody>
       @for (f of facturas(); track f.id) {
         <tr (click)="expandida.set(expandida() === f.id ? null : f.id)" class="fila-clic">
-          <td>{{ f.numero }}</td>
+          <td>{{ f.numero }}<div class="nota">{{ f.puntoEmision }}</div></td>
           <td>{{ f.fechaEmision | date: 'dd/MM/yyyy HH:mm' }}</td>
           <td>{{ f.clienteNombre }}</td>
           <td>{{ f.subtotal | currency: 'USD' }}</td>
           <td>{{ f.totalIva | currency: 'USD' }}</td>
           <td><strong>{{ f.total | currency: 'USD' }}</strong></td>
-          <td>{{ f.estado === 0 ? '✅ Emitida' : '❌ Anulada' }}</td>
+          <td>
+            {{ f.estado === 'Emitida' ? '✅ Emitida' : '❌ Anulada' }}
+            @if (f.saldoPendiente !== null) {
+              <div class="nota bajo-stock">Por cobrar {{ f.saldoPendiente | currency: 'USD' }}</div>
+            }
+          </td>
           <td>
             <button (click)="$event.stopPropagation(); descargar(f.id, f.numero, 'pdf')">PDF</button>
             <button (click)="$event.stopPropagation(); descargar(f.id, f.numero, 'xml')">XML</button>
-            @if (f.estado === 0 && auth.esAdmin()) {
+            @if (f.estado === 'Emitida' && auth.esAdmin()) {
               <button (click)="$event.stopPropagation(); anular(f.id)">Anular</button>
             }
           </td>
@@ -39,9 +48,16 @@
             <td colspan="8">
               <ul>
                 @for (d of f.detalles; track d.productoId) {
-                  <li>{{ d.cantidad }} × {{ d.productoNombre }} — {{ d.subtotal | currency: 'USD' }}</li>
+                  <li>{{ d.cantidad }} × {{ d.productoNombre }} — {{ d.subtotal | currency: 'USD' }} (IVA {{ d.porcentajeIva }}%: {{ d.valorIva | currency: 'USD' }})</li>
                 }
               </ul>
+              <p class="nota">
+                Pagos:
+                @for (p of f.pagos; track $index) {
+                  {{ nombreFormaPago(p.formaPago) }} {{ p.valor | currency: 'USD' }}@if (p.plazoDias) { a {{ p.plazoDias }} días }@if (!$last) {, }
+                }
+                · Emitida por {{ f.creadoPor }}
+              </p>
             </td>
           </tr>
         }

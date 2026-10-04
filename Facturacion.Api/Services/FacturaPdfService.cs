@@ -33,7 +33,8 @@ public class FacturaPdfService(IConfiguration config)
                     {
                         col.Item().AlignCenter().Text("FACTURA").FontSize(16).Bold();
                         col.Item().AlignCenter().Text($"No. {factura.Numero}").Bold();
-                        col.Item().AlignCenter().Text($"Fecha: {factura.FechaEmision:dd/MM/yyyy}");
+                        col.Item().AlignCenter().Text($"Fecha: {HoraEcuador.DesdeUtc(factura.FechaEmision):dd/MM/yyyy HH:mm}");
+                        col.Item().AlignCenter().Text(factura.PuntoEmision.Nombre).FontSize(8);
                         if (factura.Estado == EstadoFactura.Anulada)
                             col.Item().AlignCenter().Text("ANULADA").FontColor(Colors.Red.Medium).Bold();
                     });
@@ -73,11 +74,26 @@ public class FacturaPdfService(IConfiguration config)
                         }
                     });
 
-                    col.Item().AlignRight().PaddingTop(10).Column(tot =>
+                    col.Item().PaddingTop(10).Row(row =>
                     {
-                        tot.Item().Text($"Subtotal: ${factura.Subtotal:F2}");
-                        tot.Item().Text($"IVA: ${factura.TotalIva:F2}");
-                        tot.Item().Text($"TOTAL: ${factura.Total:F2}").FontSize(13).Bold();
+                        row.RelativeItem().Column(pagos =>
+                        {
+                            pagos.Item().Text("Formas de pago").Bold();
+                            foreach (var p in factura.Pagos)
+                                pagos.Item().Text(p.PlazoDias is null
+                                    ? $"{NombreFormaPago(p.FormaPago)}: ${p.Valor:F2}"
+                                    : $"{NombreFormaPago(p.FormaPago)} {p.PlazoDias} días: ${p.Valor:F2}").FontSize(9);
+                            if (factura.CuentaPorCobrar is not null)
+                                pagos.Item().Text($"Vence: {factura.CuentaPorCobrar.FechaVencimiento:dd/MM/yyyy}").FontSize(9);
+                        });
+
+                        row.RelativeItem().AlignRight().Column(tot =>
+                        {
+                            foreach (var g in factura.Detalles.GroupBy(d => d.PorcentajeIva).OrderByDescending(g => g.Key))
+                                tot.Item().AlignRight().Text($"Subtotal {g.Key:0.##}%: ${g.Sum(d => d.Subtotal):F2}");
+                            tot.Item().AlignRight().Text($"IVA: ${factura.TotalIva:F2}");
+                            tot.Item().AlignRight().Text($"TOTAL: ${factura.Total:F2}").FontSize(13).Bold();
+                        });
                     });
                 });
 
@@ -91,4 +107,13 @@ public class FacturaPdfService(IConfiguration config)
 
         return documento.GeneratePdf();
     }
+
+    private static string NombreFormaPago(FormaPago forma) => forma switch
+    {
+        FormaPago.TarjetaDebito => "Tarjeta de débito",
+        FormaPago.TarjetaCredito => "Tarjeta de crédito",
+        FormaPago.DineroElectronico => "Dinero electrónico",
+        FormaPago.Credito => "Crédito",
+        _ => forma.ToString()
+    };
 }

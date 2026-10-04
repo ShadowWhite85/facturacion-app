@@ -3,6 +3,16 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace Facturacion.Api.Models;
 
+public enum TipoProducto
+{
+    /// <summary>Producto físico: controla stock por bodega y deja rastro en el kardex.</summary>
+    Bien,
+    /// <summary>Servicio: no maneja inventario.</summary>
+    Servicio,
+    /// <summary>Paquete de bienes (ej. "Combo Fiesta 50"): al venderlo descuenta el stock de sus componentes.</summary>
+    Combo
+}
+
 public class Producto
 {
     public int Id { get; set; }
@@ -19,13 +29,33 @@ public class Producto
     [Column(TypeName = "decimal(18,2)")]
     public decimal Precio { get; set; }
 
-    /// <summary>IVA que aplica al producto. En Ecuador el general es 15%.</summary>
-    [Column(TypeName = "decimal(5,2)")]
-    public decimal PorcentajeIva { get; set; } = 15m;
+    public TipoProducto Tipo { get; set; } = TipoProducto.Bien;
 
-    public int Stock { get; set; }
+    /// <summary>Tarifa de IVA vigente que aplica al producto (15 %, 5 %, 0 %...).</summary>
+    public int TarifaIvaId { get; set; }
+    public TarifaIva TarifaIva { get; set; } = null!;
 
     public bool Activo { get; set; } = true;
 
+    /// <summary>Saldo por bodega (solo bienes). La fuente de verdad es el kardex.</summary>
+    public List<ProductoStock> Stocks { get; set; } = [];
+
+    /// <summary>Componentes cuando el producto es un combo.</summary>
+    public List<ComponenteCombo> Componentes { get; set; } = [];
+
     public List<DetalleFactura> Detalles { get; set; } = [];
+}
+
+/// <summary>Un bien que forma parte de un combo, con la cantidad que se descuenta por cada combo vendido.</summary>
+public class ComponenteCombo
+{
+    public int Id { get; set; }
+
+    public int ComboId { get; set; }
+    public Producto Combo { get; set; } = null!;
+
+    public int ProductoId { get; set; }
+    public Producto Producto { get; set; } = null!;
+
+    public int Cantidad { get; set; }
 }

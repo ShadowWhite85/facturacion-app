@@ -1,14 +1,25 @@
 <h2>Nueva factura</h2>
 
-<label>
-  Cliente:
-  <select [ngModel]="clienteId()" (ngModelChange)="clienteId.set(+$event)">
-    <option [value]="0" disabled>Seleccione un cliente...</option>
-    @for (c of clientes(); track c.id) {
-      <option [value]="c.id">{{ c.nombre }} ({{ c.identificacion }})</option>
-    }
-  </select>
-</label>
+<div class="formulario">
+  <label>
+    Punto de emisión:
+    <select [ngModel]="puntoEmisionId()" (ngModelChange)="puntoEmisionId.set(+$event)">
+      @for (p of puntos(); track p.id) {
+        <option [value]="p.id">{{ p.serie }} · {{ p.nombre }} (sig. {{ p.secuencialActual + 1 }})</option>
+      }
+    </select>
+  </label>
+
+  <label>
+    Cliente:
+    <select [ngModel]="clienteId()" (ngModelChange)="clienteId.set(+$event)">
+      <option [value]="0" disabled>Seleccione un cliente...</option>
+      @for (c of clientes(); track c.id) {
+        <option [value]="c.id">{{ c.nombre }} ({{ c.identificacion }})</option>
+      }
+    </select>
+  </label>
+</div>
 
 <h3>Detalle</h3>
 @for (linea of lineas(); track $index) {
@@ -16,16 +27,46 @@
     <select [ngModel]="linea.productoId" (ngModelChange)="actualizarLinea($index, { productoId: +$event })">
       <option [value]="0" disabled>Producto...</option>
       @for (p of productos(); track p.id) {
-        <option [value]="p.id">{{ p.nombre }} — ${{ p.precio }} (stock: {{ p.stock }})</option>
+        <option [value]="p.id">
+          {{ p.nombre }} — ${{ p.precio }} · IVA {{ p.porcentajeIva }}%{{ p.stock !== null ? ' (stock: ' + p.stock + ')' : '' }}
+        </option>
       }
     </select>
-    <input type="number" min="1" [ngModel]="linea.cantidad" (ngModelChange)="actualizarLinea($index, { cantidad: +$event })" />
+    <input type="number" min="1" [ngModel]="linea.cantidad" (ngModelChange)="actualizarLinea($index, { cantidad: +$event })" class="corto" />
   </div>
 }
 
 <button type="button" (click)="agregarLinea()">+ Agregar línea</button>
 
-<p class="total">Total estimado (con IVA): <strong>{{ totalEstimado() | currency: 'USD' }}</strong></p>
+<div class="caja">
+  <p>
+    Subtotal: {{ totales().subtotal | currency: 'USD' }} · IVA: {{ totales().iva | currency: 'USD' }} ·
+    <span class="total">Total: <strong>{{ totales().total | currency: 'USD' }}</strong></span>
+  </p>
+
+  <strong>Formas de pago</strong>
+  @if (pagos().length === 0) {
+    <p class="nota">Todo en efectivo. Para dividir el pago o vender a crédito, agregue formas de pago.</p>
+  }
+  @for (pago of pagos(); track $index) {
+    <div class="linea">
+      <select [ngModel]="pago.formaPago" (ngModelChange)="actualizarPago($index, { formaPago: $event })">
+        @for (f of formasPago; track f.valor) {
+          <option [value]="f.valor">{{ f.nombre }}</option>
+        }
+      </select>
+      <input type="number" min="0.01" step="0.01" [ngModel]="pago.valor" (ngModelChange)="actualizarPago($index, { valor: +$event })" class="corto" />
+      @if (pago.formaPago === 'Credito') {
+        <label>Plazo <input type="number" min="1" max="365" [ngModel]="pago.plazoDias" (ngModelChange)="actualizarPago($index, { plazoDias: +$event })" class="corto" /> días</label>
+      }
+      <button type="button" (click)="quitarPago($index)">Quitar</button>
+    </div>
+  }
+  <button type="button" (click)="agregarPago()">+ Forma de pago</button>
+  @if (pagos().length > 0 && !pagosCuadran()) {
+    <p class="error">Las formas de pago suman {{ sumaPagos() | currency: 'USD' }}; faltan {{ restante() | currency: 'USD' }}.</p>
+  }
+</div>
 
 @if (error()) {
   <p class="error">{{ error() }}</p>
@@ -33,7 +74,7 @@
 
 <button
   class="primario"
-  [disabled]="clienteId() === 0 || lineas().every((l) => l.productoId === 0)"
+  [disabled]="clienteId() === 0 || lineas().every((l) => l.productoId === 0) || !pagosCuadran()"
   (click)="emitir()"
 >
   Emitir factura

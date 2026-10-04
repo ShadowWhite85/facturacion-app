@@ -17,3 +17,8 @@ facturacion-web/.angular/
 
 # SO
 Thumbs.db
+
+# Respaldos de BD de terceros (datos personales) - NUNCA subir
+RespaldoBd/
+*.backup
+*.dump

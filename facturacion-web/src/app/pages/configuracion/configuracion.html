@@ -1,0 +1,79 @@
+<h2>Configuración tributaria</h2>
+
+<h3>Puntos de emisión</h3>
+<p class="nota">Cada caja lleva su propio secuencial y descuenta stock de su bodega.</p>
+<table>
+  <thead>
+    <tr>
+      <th>Serie</th>
+      <th>Nombre</th>
+      <th>Bodega</th>
+      <th>Último secuencial</th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (p of puntos(); track p.id) {
+      <tr>
+        <td><strong>{{ p.serie }}</strong></td>
+        <td>{{ p.nombre }}</td>
+        <td>{{ p.bodega }}</td>
+        <td>{{ p.secuencialActual }}</td>
+      </tr>
+    }
+  </tbody>
+</table>
+
+<h3>Tarifas de IVA</h3>
+<p class="nota">
+  Cuando el SRI cambia una tarifa, se cierra la actual y se crea la nueva desde una fecha: los productos se mueven solos
+  y las facturas ya emitidas conservan el IVA con que se vendieron.
+</p>
+
+@if (mensaje()) {
+  <p class="exito">{{ mensaje() }}</p>
+}
+@if (error()) {
+  <p class="error">{{ error() }}</p>
+}
+
+<table>
+  <thead>
+    <tr>
+      <th>Tarifa</th>
+      <th>Código SRI</th>
+      <th>%</th>
+      <th>Vigencia</th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (t of tarifas(); track t.id) {
+      <tr [class.inactiva]="!t.vigente">
+        <td>{{ t.descripcion }}</td>
+        <td>{{ t.codigoSri }}</td>
+        <td>{{ t.porcentaje }}</td>
+        <td>
+          {{ t.vigenteDesde | date: 'dd/MM/yyyy' : 'UTC' }} → {{ t.vigenteHasta ? (t.vigenteHasta | date: 'dd/MM/yyyy' : 'UTC') : 'vigente' }}
+        </td>
+        <td>
+          @if (auth.esAdmin() && !t.vigenteHasta) {
+            <button (click)="abrir(t)">Cambiar tarifa</button>
+          }
+        </td>
+      </tr>
+      @if (reemplazando() === t.id) {
+        <tr class="detalle">
+          <td colspan="5">
+            <div class="formulario">
+              <input placeholder="Descripción (ej. IVA 16 %)" [(ngModel)]="nueva.descripcion" />
+              <input placeholder="Código SRI" [(ngModel)]="nueva.codigoSri" maxlength="2" class="corto" />
+              <label>% <input type="number" min="0" max="100" [(ngModel)]="nueva.porcentaje" class="corto" /></label>
+              <label>Desde <input type="date" [(ngModel)]="nueva.vigenteDesde" /></label>
+              <button class="primario" (click)="reemplazar(t.id)">Aplicar cambio</button>
+            </div>
+          </td>
+        </tr>
+      }
+    }
+  </tbody>
+</table>
